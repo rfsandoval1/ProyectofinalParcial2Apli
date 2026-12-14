@@ -72,14 +72,6 @@ Para demostrar reversión: intenta vender más unidades que las disponibles y ve
 
 Los errores de validación, autenticación, no encontrado y conflictos usan clases específicas en `errors.js`; el middleware final responde JSON sin exponer detalles internos. Cada solicitud recibe `X-Request-Id`. Los logs JSON incluyen ese ID y duración; `GET /api/metrics` expone solicitudes, errores y latencia acumulada; el mismo ID permite seguir una solicitud desde el middleware hasta los logs de la operación.
 
-## Guion de exposición (15 minutos)
-
-1. Presentar la tienda y sus funciones (2 min).
-2. Mostrar `docker-compose.yml`, ejecutar `docker compose up --build` y revisar `docker compose ps` (2 min).
-3. Iniciar sesión, consultar inventario, hacer una venta válida y abrir historial (3 min).
-4. Intentar una venta sin stock para demostrar excepción y rollback; reiniciar y mostrar persistencia (3 min).
-5. Abrir `/api/metrics` y los logs del backend para mostrar métricas, logs e IDs de traza (2 min).
-6. Recorrer los comentarios `SOLID-*`, la transacción y explicar las decisiones (3 min).
 
 ## Rutas principales
 
