@@ -38,7 +38,8 @@ Tiendita es una aplicación pequeña para administrar productos y registrar vent
 - React + Vite: interfaz web.
 - Node.js + Express: API REST.
 - PostgreSQL: almacenamiento relacional y transacciones ACID.
-- Docker Compose: ejecución reproducible de los tres servicios.
+- Grafana Alloy + Loki + Grafana: recolección, almacenamiento y consulta de logs.
+- Docker Compose: ejecución reproducible de los servicios.
 
 ## Ejecución
 
@@ -51,6 +52,22 @@ docker compose up --build
 Luego abre <http://localhost:5173> e inicia sesión con usuario `fernando` y contraseña `fernando123456`.
 
 API: <http://localhost:3000/api/health>
+
+Grafana: <http://localhost:3001>. En el primer inicio, ingresa con usuario y contraseña `admin`; Grafana solicitará cambiar la contraseña. La fuente de datos Loki se configura automáticamente.
+
+Para consultar los logs del backend, abre **Explore** en Grafana, selecciona Loki y ejecuta:
+
+```logql
+{service="backend"} | json
+```
+
+Para filtrar por identificador de solicitud:
+
+```logql
+{service="backend"} | json | requestId="ID_DE_LA_SOLICITUD"
+```
+
+Alloy recoge los logs de Docker para `db`, `backend` y `frontend` mediante el socket de Docker. El socket da acceso a la API del motor Docker; usa esta configuración solo en un entorno local de confianza y no expongas el socket ni Grafana a Internet.
 
 Para detener los contenedores: `docker compose down`. Para borrar también los datos persistidos: `docker compose down -v`.
 
