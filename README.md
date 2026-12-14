@@ -1,8 +1,31 @@
 # Tiendita
 
-Aplicación pequeña para administrar productos y registrar ventas. Se diseñó como demostración académica de SOLID, transacciones ACID, manejo de excepciones, observabilidad, autenticación y Docker.
+## Requerimientos del sistema
 
-## Funcionalidades
+### Requerimientos funcionales
+
+- **RF-01 — Autenticación:** el sistema debe permitir iniciar sesión con usuario y contraseña.
+- **RF-02 — Protección de acceso:** el sistema debe rechazar las solicitudes a inventario y ventas que no tengan autenticación válida.
+- **RF-03 — Consultar inventario:** el usuario autenticado debe poder ver los productos, sus precios y las existencias disponibles.
+- **RF-04 — Registrar venta:** el usuario autenticado debe poder vender uno o más productos indicando sus cantidades.
+- **RF-05 — Validar existencias:** el sistema debe impedir una venta si un producto no existe o no tiene stock suficiente.
+- **RF-06 — Actualizar existencias:** al confirmar una venta, el sistema debe descontar del inventario las unidades vendidas.
+- **RF-07 — Consultar historial:** el usuario autenticado debe poder consultar las ventas recientes, sus productos y el total.
+- **RF-08 — Consultar estado y métricas:** el sistema debe exponer una ruta de salud y otra con métricas HTTP.
+
+### Requerimientos no funcionales y técnicos
+
+- **RNF-01 — Mantenibilidad:** separar interfaz, rutas, servicios y repositorios y documentar en el código la aplicación de SOLID.
+- **RNF-02 — Integridad:** registrar una venta y actualizar inventario como una transacción ACID; ante un error, revertir los cambios.
+- **RNF-03 — Seguridad:** almacenar contraseñas como hashes, usar token para proteger operaciones y no mostrar la contraseña en la interfaz.
+- **RNF-04 — Manejo de errores:** devolver respuestas controladas para validaciones, falta de autenticación y errores de negocio.
+- **RNF-05 — Observabilidad:** generar logs, métricas y un identificador de solicitud para correlacionar errores con los registros.
+- **RNF-06 — Reproducibilidad:** levantar frontend, API y base de datos con Docker Compose.
+- **RNF-07 — Persistencia:** conservar los datos de PostgreSQL en un volumen de Docker al reiniciar los servicios.
+
+Tiendita es una aplicación pequeña para administrar productos y registrar ventas. Se construyó para cumplir estos requisitos y demostrar conceptos de arquitectura y transacciones.
+
+## Funcionalidades incluidas
 
 - Iniciar sesión y proteger las operaciones de inventario y ventas.
 - Consultar productos y existencias.
@@ -72,6 +95,14 @@ Para demostrar reversión: intenta vender más unidades que las disponibles y ve
 
 Los errores de validación, autenticación, no encontrado y conflictos usan clases específicas en `errors.js`; el middleware final responde JSON sin exponer detalles internos. Cada solicitud recibe `X-Request-Id`. Los logs JSON incluyen ese ID y duración; `GET /api/metrics` expone solicitudes, errores y latencia acumulada; el mismo ID permite seguir una solicitud desde el middleware hasta los logs de la operación.
 
+## Guion de exposición (15 minutos)
+
+1. Presentar la tienda y sus funciones (2 min).
+2. Mostrar `docker-compose.yml`, ejecutar `docker compose up --build` y revisar `docker compose ps` (2 min).
+3. Iniciar sesión, consultar inventario, hacer una venta válida y abrir historial (3 min).
+4. Intentar una venta sin stock para demostrar excepción y rollback; reiniciar y mostrar persistencia (3 min).
+5. Abrir `/api/metrics` y los logs del backend para mostrar métricas, logs e IDs de traza (2 min).
+6. Recorrer los comentarios `SOLID-*`, la transacción y explicar las decisiones (3 min).
 
 ## Rutas principales
 
