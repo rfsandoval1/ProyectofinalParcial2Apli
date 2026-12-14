@@ -1,0 +1,91 @@
+# Tiendita
+
+Aplicación pequeña para administrar productos y registrar ventas. Se diseñó como demostración académica de SOLID, transacciones ACID, manejo de excepciones, observabilidad, autenticación y Docker.
+
+## Funcionalidades
+
+- Iniciar sesión y proteger las operaciones de inventario y ventas.
+- Consultar productos y existencias.
+- Registrar ventas de varios productos con validación de stock.
+- Consultar historial de ventas.
+- Consultar métricas HTTP y observar logs y trazas por identificador de solicitud.
+
+## Tecnologías
+
+- React + Vite: interfaz web.
+- Node.js + Express: API REST.
+- PostgreSQL: almacenamiento relacional y transacciones ACID.
+- Docker Compose: ejecución reproducible de los tres servicios.
+
+## Ejecución
+
+Requisitos: Docker Desktop con Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+Luego abre <http://localhost:5173> e inicia sesión con usuario `fernando` y contraseña `fernando123456`.
+
+API: <http://localhost:3000/api/health>
+
+Para detener los contenedores: `docker compose down`. Para borrar también los datos persistidos: `docker compose down -v`.
+
+## Estructura
+
+```text
+backend/src/
+  app.js                 # configuración HTTP y composición de dependencias
+  server.js              # arranque y cierre ordenado
+  db.js                  # conexión y creación inicial del esquema
+  errors.js              # errores de aplicación y traducción HTTP
+  middleware/            # autenticación y observabilidad
+  repositories/          # acceso a PostgreSQL
+  services/              # reglas de negocio
+  routes/                # endpoints HTTP
+frontend/src/             # interfaz React
+docker-compose.yml
+```
+
+## Dónde se aplican SOLID
+
+- **S — Responsabilidad única:** `ProductRepository` solo consulta productos; `SaleService` solo coordina las reglas de venta; `auth.js` solo valida identidad. Los comentarios `SOLID-S` indican estos puntos.
+- **O — Abierto/cerrado:** `SaleService` recibe una estrategia de cálculo de precios (`pricingPolicy`). Se puede agregar otra política implementando el mismo método sin modificar el servicio. Ver `SOLID-O`.
+- **L — Sustitución de Liskov:** las políticas de precio cumplen el contrato `calculate(items)` y se pueden intercambiar sin cambiar el comportamiento esperado del servicio. Ver `SOLID-L`.
+- **I — Segregación de interfaces:** los servicios reciben repositorios pequeños y específicos (`ProductRepository` y `SaleRepository`), no un objeto de persistencia gigante. Ver `SOLID-I`.
+- **D — Inversión de dependencias:** la lógica de venta depende de los contratos de repositorio y política que recibe por constructor; `app.js` conecta las implementaciones concretas. Ver `SOLID-D`.
+
+En JavaScript no hay interfaces nominales obligatorias: los contratos se documentan en comentarios y se validan por la forma de los objetos recibidos.
+
+## ACID en la demostración
+
+La operación `POST /api/sales` abre una transacción PostgreSQL en `SaleRepository`:
+
+- **Atomicidad:** cabecera, detalles y descuento de stock confirman juntos; ante cualquier error se ejecuta `ROLLBACK`.
+- **Consistencia:** cantidades positivas, existencia suficiente y claves foráneas mantienen las reglas del negocio.
+- **Aislamiento:** `SERIALIZABLE` y bloqueo de filas (`FOR UPDATE`) evitan que dos ventas concurrentes consuman las mismas unidades. Si PostgreSQL detecta conflicto, la API devuelve error y no deja una venta parcial.
+- **Durabilidad:** `COMMIT` confirma la operación y el volumen `postgres_data` conserva los datos al reiniciar los contenedores.
+
+Para demostrar reversión: intenta vender más unidades que las disponibles y verifica que no se registra la venta ni cambia el stock. Para comprobar persistencia, reinicia con `docker compose restart` y consulta el historial.
+
+## Excepciones y observabilidad
+
+Los errores de validación, autenticación, no encontrado y conflictos usan clases específicas en `errors.js`; el middleware final responde JSON sin exponer detalles internos. Cada solicitud recibe `X-Request-Id`. Los logs JSON incluyen ese ID y duración; `GET /api/metrics` expone solicitudes, errores y latencia acumulada; el mismo ID permite seguir una solicitud desde el middleware hasta los logs de la operación.
+
+## Guion de exposición (15 minutos)
+
+1. Presentar la tienda y sus funciones (2 min).
+2. Mostrar `docker-compose.yml`, ejecutar `docker compose up --build` y revisar `docker compose ps` (2 min).
+3. Iniciar sesión, consultar inventario, hacer una venta válida y abrir historial (3 min).
+4. Intentar una venta sin stock para demostrar excepción y rollback; reiniciar y mostrar persistencia (3 min).
+5. Abrir `/api/metrics` y los logs del backend para mostrar métricas, logs e IDs de traza (2 min).
+6. Recorrer los comentarios `SOLID-*`, la transacción y explicar las decisiones (3 min).
+
+## Rutas principales
+
+- `POST /api/auth/login`
+- `GET /api/products` (autenticada)
+- `GET /api/sales` (autenticada)
+- `POST /api/sales` (autenticada)
+- `GET /api/metrics`
+- `GET /api/health`
